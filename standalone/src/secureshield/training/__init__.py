@@ -1,0 +1,1 @@
+"""Isolated GLiNER2 adapter training worker."""

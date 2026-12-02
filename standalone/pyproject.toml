@@ -1,0 +1,44 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "secureshield-standalone"
+version = "0.1.0"
+description = "Tenant-scoped PII protection and GLiNER2 training service"
+requires-python = ">=3.10,<3.13"
+dependencies = [
+    "cryptography>=43.0.0",
+    "fastapi>=0.115.8",
+    "gliner2[train]>=2.2.0,<3.0.0",
+    "langgraph>=0.2.0",
+    "openpyxl>=3.1.5",
+    "pydantic>=2.10.0",
+    "pypdf>=5.0.0",
+    "python-docx>=1.1.2",
+    "python-multipart>=0.0.9",
+    "uvicorn[standard]>=0.30.0",
+]
+
+[project.optional-dependencies]
+dev = ["httpx>=0.27.0", "pytest>=8.0.0", "pytest-asyncio>=0.23.0", "ruff>=0.4.0"]
+
+[project.scripts]
+secureshield-standalone = "secureshield.app:main"
+
+[tool.ruff]
+target-version = "py310"
+
+[tool.ruff.lint.per-file-ignores]
+"src/secureshield/app.py" = ["BLE001"]
+"src/secureshield/storage.py" = ["UP017"]
+"src/secureshield/training/worker.py" = ["BLE001"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/secureshield"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+pythonpath = ["src"]
+testpaths = ["tests"]

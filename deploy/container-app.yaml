@@ -1,0 +1,122 @@
+# ca-agent-secureshield-ai: Container App for the secureshield-ai agent host. ${VAR} placeholders are the
+# settings in .env.example; secretRef entries come from Key Vault.
+# Staging follows the AgentMesh host contract: managed-identity MCP auth, gateway registration, durable
+# run stores, private ingress, live-only integrity, and one warm replica for registration/health.
+apiVersion: apps.containerapps.io/v1
+kind: ContainerApp
+metadata:
+  name: ca-agent-secureshield-ai
+  labels:
+    agent: "secureshield-ai"
+    vertical: "bfsi"
+    governance: "standard"
+spec:
+  configuration:
+    activeRevisionsMode: Single
+    ingress:
+      external: false
+      targetPort: 8000
+      transport: http
+    identity:
+      type: UserAssigned
+      userAssignedIdentities:
+        ${AGENT_IDENTITY_RESOURCE_ID}: {}
+  template:
+    containers:
+      - name: ca-agent-secureshield-ai
+        image: zafacr-gqfyc3h8eya2djey.azurecr.io/ca-agent-secureshield-ai:${IMAGE_TAG}
+        resources:
+          cpu: "0.5"
+          memory: "1Gi"
+        env:
+          - name: ENVIRONMENT
+            value: staging
+          - name: AUTH_MODE
+            value: entra
+          - name: AGENT_SELF_REGISTER
+            value: "true"
+          - name: AGENTMESH_INTEGRITY_MODE
+            value: live
+          - name: HOST
+            value: 0.0.0.0
+          - name: PORT
+            value: "8000"
+          - name: MCP_DATA_GATEWAY_URL
+            value: ${MCP_DATA_GATEWAY_URL}
+          - name: MCP_KNOWLEDGE_URL
+            value: ${MCP_KNOWLEDGE_URL}
+          - name: MCP_LLM_ROUTER_URL
+            value: ${MCP_LLM_ROUTER_URL}
+          - name: MCP_MODEL_INFERENCE_URL
+            value: ${MCP_MODEL_INFERENCE_URL}
+          - name: MCP_AI_SERVICES_URL
+            value: ${MCP_AI_SERVICES_URL}
+          - name: MCP_PLATFORM_OPS_URL
+            value: ${MCP_PLATFORM_OPS_URL}
+          - name: MCP_AUTH_AUDIENCE
+            value: ${MCP_AUTH_AUDIENCE}
+          - name: AZURE_CONTENT_SAFETY_ENDPOINT
+            value: ${AZURE_CONTENT_SAFETY_ENDPOINT}
+          - name: AZURE_TENANT_ID
+            value: ${AZURE_TENANT_ID}
+          - name: AZURE_CLIENT_ID
+            value: ${AZURE_CLIENT_ID}
+          - name: AGENT_CHECKPOINTER
+            value: postgres
+          - name: TRIGGER_STORE
+            value: postgres
+          - name: ACTION_STORE_BACKEND
+            value: postgres
+          - name: POSTGRES_HOST
+            value: ${POSTGRES_HOST}
+          - name: POSTGRES_PORT
+            value: ${POSTGRES_PORT}
+          - name: POSTGRES_DATABASE
+            value: ${POSTGRES_DATABASE}
+          - name: POSTGRES_SCHEMA
+            value: ${POSTGRES_SCHEMA}
+          - name: POSTGRES_POOL_MAX_CAP
+            value: "3"
+          - name: POSTGRES_USER
+            secretRef: postgres-user
+          - name: POSTGRES_PASSWORD
+            secretRef: postgres-password
+          - name: HITL_APPROVAL_SECRET
+            secretRef: hitl-approval-secret
+          - name: REDIS_ENDPOINT
+            value: ${REDIS_ENDPOINT}
+          - name: REDIS_ACCESS_KEY
+            secretRef: redis-access-key
+          - name: GATEWAY_URL
+            value: ${GATEWAY_URL}
+          - name: GATEWAY_AUDIENCE
+            value: ${GATEWAY_AUDIENCE}
+          - name: AGENT_ENDPOINT_URL
+            value: ${AGENT_ENDPOINT_URL}
+          - name: SERVICE_TIER
+            value: ${SERVICE_TIER}
+          - name: AGENT_AUDIENCE
+            value: ${AGENT_AUDIENCE}
+          - name: END_USER_ASSERTION_JWKS_URL
+            value: ${END_USER_ASSERTION_JWKS_URL}
+          - name: PHOENIX_COLLECTOR_ENDPOINT
+            secretRef: phoenix-collector-endpoint
+          - name: APPLICATIONINSIGHTS_CONNECTION_STRING
+            value: ${APPLICATIONINSIGHTS_CONNECTION_STRING}
+        probes:
+          - type: Liveness
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 30
+            periodSeconds: 30
+          - type: Readiness
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 10
+    scale:
+      # Keep one replica alive so the agent remains registered with the gateway.
+      minReplicas: 1
+      maxReplicas: 5

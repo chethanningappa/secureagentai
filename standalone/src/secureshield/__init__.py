@@ -1,0 +1,1 @@
+"""Standalone tenant-scoped SecureShield service."""

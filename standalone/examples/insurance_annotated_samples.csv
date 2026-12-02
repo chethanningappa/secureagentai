@@ -1,0 +1,4 @@
+policy_details,file_number,policy_number
+"Synthetic example only. File number SYN-FILE-0001 is linked to policy number SYN-POL-0001.",SYN-FILE-0001,SYN-POL-0001
+"Synthetic example only. File number SYN-FILE-0002 is linked to policy number SYN-POL-0002.",SYN-FILE-0002,SYN-POL-0002
+"Synthetic example only. File number SYN-FILE-0003 is linked to policy number SYN-POL-0003.",SYN-FILE-0003,SYN-POL-0003

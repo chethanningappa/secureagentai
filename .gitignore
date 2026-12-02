@@ -1,0 +1,12 @@
+# Settings with credentials and local run state never go in the repo.
+.env
+.venv/
+.local/
+standalone/workspace/
+standalone/models/
+standalone/.local/
+standalone/.venv312/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/

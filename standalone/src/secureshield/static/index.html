@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>SecureShieldAI | Enterprise Security Console</title>
+  <link rel="stylesheet" href="/assets/styles.css">
+  <script src="/assets/app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="SecureShield home">
+      <span class="brand-mark" aria-hidden="true">S</span>
+      <span>SecureShieldAI</span>
+      <span class="brand-tag">ENTERPRISE SECURITY CONSOLE</span>
+    </a>
+    <div class="service-state"><span class="state-dot"></span><span id="serviceStatus">Checking service</span></div>
+  </header>
+
+  <div class="shell">
+    <aside class="rail" aria-label="Workspace navigation">
+      <p class="rail-label">WORKSPACE</p>
+      <button class="nav-item active" data-view="dashboardView" type="button"><span class="nav-glyph">00</span> Dashboard</button>
+      <button class="nav-item" data-view="protectView" type="button"><span class="nav-glyph">01</span> Protect</button>
+      <button class="nav-item" data-view="trainingView" type="button"><span class="nav-glyph">02</span> Labels &amp; models</button>
+      <div class="rail-foot">
+        <p class="rail-label">TENANT</p>
+        <label class="sr-only" for="tenantId">Tenant identifier</label>
+        <input id="tenantId" value="demo-tenant" maxlength="63" autocomplete="off">
+        <p class="privacy-note">Documents are processed in memory. Reviewed samples are encrypted before storage.</p>
+      </div>
+    </aside>
+
+    <main class="content">
+      <section id="dashboardView" class="view active-view">
+        <div class="page-heading">
+          <div>
+            <p class="eyebrow">SECURESHIELDAI / ENTERPRISE SECURITY CONSOLE</p>
+            <h1>Security operations</h1>
+          </div>
+          <div class="dashboard-heading-actions">
+            <span class="model-chip on-prem-chip">ON-PREMISES</span>
+            <button id="refreshDashboard" class="text-button" type="button" title="Refresh dashboard metrics" aria-label="Refresh dashboard metrics">↻</button>
+          </div>
+        </div>
+
+        <div class="metrics-grid" aria-live="polite">
+          <article class="metric-tile">
+            <span class="metric-label">DOCUMENTS INSPECTED</span>
+            <strong id="documentsInspected" class="metric-value">0</strong>
+            <span class="metric-foot">Completed protection decisions</span>
+          </article>
+          <article class="metric-tile">
+            <span class="metric-label">SENSITIVE FINDINGS</span>
+            <strong id="sensitiveFindings" class="metric-value">0</strong>
+            <span class="metric-foot">Entity spans detected</span>
+          </article>
+          <article class="metric-tile metric-review">
+            <span class="metric-label">PENDING REVIEW</span>
+            <strong id="pendingReview" class="metric-value">0</strong>
+            <span class="metric-foot">Review decisions recorded</span>
+          </article>
+          <article class="metric-tile metric-blocked">
+            <span class="metric-label">BLOCKED EXPOSURES</span>
+            <strong id="blockedExposures" class="metric-value">0</strong>
+            <span class="metric-foot">Blocked requests, including failures</span>
+          </article>
+        </div>
+
+        <p class="dashboard-note">Counts are tenant-scoped and stored without document text. Pending review is a decision count; reviewer assignment and resolution are not enabled in this prototype.</p>
+
+        <div class="dashboard-grid">
+          <section class="dashboard-panel decision-panel">
+            <div class="section-heading"><h2>Decision outcomes</h2><span class="quiet-label">All recorded inspections</span></div>
+            <div class="decision-totals">
+              <div><span class="decision-dot allow-dot"></span><span>Allowed</span><strong id="allowCount">0</strong></div>
+              <div><span class="decision-dot mask-dot"></span><span>Masked</span><strong id="maskCount">0</strong></div>
+              <div><span class="decision-dot review-dot"></span><span>Review</span><strong id="reviewCount">0</strong></div>
+              <div><span class="decision-dot block-dot"></span><span>Blocked</span><strong id="blockCount">0</strong></div>
+            </div>
+            <p class="failed-count">Failed processing <strong id="failedRequests">0</strong></p>
+          </section>
+
+          <section class="dashboard-panel module-panel">
+            <div class="section-heading"><h2>Platform modules</h2><span class="quiet-label">PROTOTYPE STATUS</span></div>
+            <div class="module-grid">
+              <button class="module-tile module-live" data-open-view="protectView" type="button"><span class="module-status">AVAILABLE</span><strong>Protect</strong><small>Document security</small></button>
+              <div class="module-tile"><span class="module-status planned">PLANNED</span><strong>AI Firewall</strong><small>Prompt inspection</small></div>
+              <div class="module-tile"><span class="module-status planned">PLANNED</span><strong>Compliance</strong><small>DPDP and ISO evidence</small></div>
+              <div class="module-tile"><span class="module-status planned">PLANNED</span><strong>Risk &amp; Governance</strong><small>Risk management</small></div>
+              <button class="module-tile module-live" data-open-view="trainingView" type="button"><span class="module-status">AVAILABLE</span><strong>Labels &amp; Models</strong><small>Model lifecycle</small></button>
+              <div class="module-tile"><span class="module-status planned">PLANNED</span><strong>Audit &amp; Reports</strong><small>Evidence and tracking</small></div>
+            </div>
+          </section>
+        </div>
+
+        <section class="dashboard-panel activity-panel">
+          <div class="section-heading"><h2>Recent protection activity</h2><span class="quiet-label">Metadata only · last 10 events</span></div>
+          <div class="activity-table-wrap">
+            <table class="activity-table">
+              <thead><tr><th>Time</th><th>Source</th><th>Decision</th><th>Findings</th><th>Risk</th><th>Model</th></tr></thead>
+              <tbody id="recentActivity"><tr><td colspan="6" class="activity-empty">No protection activity recorded for this tenant.</td></tr></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+
+      <section id="protectView" class="view" hidden>
+        <div class="page-heading">
+          <div>
+            <p class="eyebrow">INFERENCE / DOCUMENTS</p>
+            <h1>Inspect before it leaves.</h1>
+          </div>
+          <span class="model-chip" id="modelChip">Model · checking</span>
+        </div>
+
+        <div class="work-grid">
+          <section class="work-column" aria-label="Document input and results">
+            <div class="input-section">
+              <div class="section-heading">
+                <h2>Document</h2>
+                <span class="quiet-label">PDF · DOCX · TXT · 25 MB max</span>
+              </div>
+              <label class="drop-zone" id="dropZone" for="fileInput">
+                <span class="upload-symbol" aria-hidden="true">↑</span>
+                <span class="drop-title" id="fileName">Choose a document or drop it here</span>
+                <span class="drop-subtitle">Text extraction stays on this service</span>
+                <input id="fileInput" type="file" accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain">
+              </label>
+              <label class="field-label" for="textInput">Or paste text for a quick check</label>
+              <textarea id="textInput" rows="5" placeholder="Paste document text here…"></textarea>
+              <div class="controls-row">
+                <label class="field-compact">Decision policy
+                  <select id="policy">
+                    <option value="mask">Mask detections</option>
+                    <option value="review">Always send to review</option>
+                    <option value="block">Block output</option>
+                  </select>
+                </label>
+                <button id="runButton" class="primary-button" type="button"><span aria-hidden="true">▶</span> Inspect document</button>
+              </div>
+              <p class="form-message" id="formMessage" role="status"></p>
+            </div>
+
+            <section class="result-section" aria-live="polite">
+              <div class="section-heading">
+                <h2>Protection result</h2>
+                <span id="decisionBadge" class="decision-badge idle">Waiting for a document</span>
+              </div>
+              <div class="result-meta"><span>Risk score <strong id="riskScore">—</strong></span><span>Findings <strong id="findingCount">0</strong></span></div>
+              <pre id="sanitizedOutput" class="output-box">The protected output will appear here.</pre>
+              <details id="sourceDetails" class="source-details" hidden>
+                <summary>Source text for authorized review</summary>
+                <pre id="sourcePreview" class="source-preview" tabindex="0"></pre>
+              </details>
+              <div class="findings-heading"><h3>Detected issues</h3><span class="quiet-label">Select a finding to label it</span></div>
+              <div id="findings" class="findings-list"><p class="empty-state">No findings to review.</p></div>
+            </section>
+          </section>
+
+          <aside class="monitor-column" aria-label="Realtime processing monitor">
+            <div class="monitor-head">
+              <div><p class="eyebrow">LIVE TRACE</p><h2>Inference nodes</h2></div>
+              <span class="trace-state" id="traceState">IDLE</span>
+            </div>
+            <ol class="node-list" id="nodeList" aria-live="polite">
+              <li class="node" data-node="detect"><span class="node-index">01</span><span class="node-copy"><strong>Detect</strong><small>GLiNER2 entity spans</small></span><span class="node-status">Waiting</span></li>
+              <li class="node" data-node="reconcile"><span class="node-index">02</span><span class="node-copy"><strong>Reconcile</strong><small>Overlap and offset checks</small></span><span class="node-status">Waiting</span></li>
+              <li class="node" data-node="risk"><span class="node-index">03</span><span class="node-copy"><strong>Risk</strong><small>Confidence and critical labels</small></span><span class="node-status">Waiting</span></li>
+              <li class="node" data-node="decision"><span class="node-index">04</span><span class="node-copy"><strong>Decision</strong><small>Mask, allow, review, or block</small></span><span class="node-status">Waiting</span></li>
+            </ol>
+            <div class="trace-summary" id="traceSummary">Node state is visible here; document content is not written to the audit trail.</div>
+
+            <div class="credentials">
+              <div class="section-heading"><h3>Local credentials</h3><span class="quiet-label">kept in memory</span></div>
+              <label for="inferenceKey">Inference key</label>
+              <input id="inferenceKey" type="password" autocomplete="off" placeholder="X-API-Key">
+              <label for="trainingKey">Training key</label>
+              <input id="trainingKey" type="password" autocomplete="off" placeholder="X-Training-Key">
+              <p>Training access is needed to reveal source text and submit reviewed samples.</p>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <section id="trainingView" class="view" hidden>
+        <div class="page-heading">
+          <div>
+            <p class="eyebrow">TRAINING / TENANT MODELS</p>
+            <h1>Teach a label. Gate the model.</h1>
+          </div>
+          <span class="model-chip" id="trainingModelChip">Active · base</span>
+        </div>
+        <div class="training-grid">
+          <section class="input-section">
+            <div class="section-heading"><h2>Add a reviewed example</h2><span class="quiet-label">Exact quote required</span></div>
+            <p class="training-intro">Enter the label and one real example. The exact value must appear in the sample text. An inspected finding can fill these fields for you.</p>
+            <label class="field-label" for="labelName">Label key</label>
+            <input id="labelName" placeholder="e.g. premium_amount" maxlength="48" autocomplete="off">
+            <label class="field-label" for="labelDescription">Description</label>
+            <input id="labelDescription" placeholder="What should GLiNER2 identify?" maxlength="240">
+            <label class="field-label" for="sampleText">Sample text</label>
+            <textarea id="sampleText" rows="5" placeholder="Paste a reviewed sentence or document excerpt containing the label value."></textarea>
+            <label class="field-label" for="entityValue">Exact value for this label</label>
+            <input id="entityValue" placeholder="Select or enter the exact occurrence from the sample" autocomplete="off">
+            <div class="selection-preview" id="selectionPreview">The value must appear exactly in the sample text.</div>
+            <button id="submitLabel" class="primary-button" type="button" disabled><span aria-hidden="true">＋</span> Save reviewed sample &amp; queue training</button>
+            <p class="form-message" id="trainingMessage" role="status"></p>
+          </section>
+          <section class="training-status">
+            <div class="section-heading"><h2>Tenant models</h2><button id="refreshModels" class="text-button" type="button">Refresh</button></div>
+            <div class="active-model"><span class="active-marker"></span><div><small>ACTIVE VERSION</small><strong id="activeVersion">Base model</strong></div></div>
+            <div id="jobsList" class="jobs-list"><p class="empty-state">No training jobs yet.</p></div>
+            <div class="version-list" id="versionList"></div>
+            <p class="gate-note">Trained adapters remain inactive until the held-out quality gate passes and an authorized reviewer approves and activates the version.</p>
+          </section>
+        </div>
+        <section class="bulk-import" aria-label="Bulk annotated sample import">
+          <div class="section-heading"><h2>Upload an annotated dataset</h2><span class="quiet-label">JSONL · JSON · CSV · XLSX</span></div>
+          <p class="training-intro">Import many reviewed examples at once. In CSV/XLSX, use <strong>policy_details</strong> (or text/input) for source text and columns such as <strong>file_number</strong> for labels. In JSONL/JSON, use input/text and output.entities. Every label value must appear exactly in its sample.</p>
+          <div class="bulk-upload-controls">
+            <label class="field-label" for="annotatedFile">Annotated file</label>
+            <input id="annotatedFile" type="file" accept=".jsonl,.json,.csv,.xlsx,application/json,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
+            <button id="uploadDataset" class="primary-button" type="button" disabled><span aria-hidden="true">↑</span> Import examples &amp; queue training</button>
+          </div>
+          <p class="form-message" id="bulkImportMessage" role="status"></p>
+        </section>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

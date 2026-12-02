@@ -1,0 +1,278 @@
+kind: AgentDefinition
+edges:
+- from: START
+  to: detect_sensitive_data
+  type: sequential
+- from: detect_sensitive_data
+  to: classify_risk
+  type: sequential
+- from: classify_risk
+  to: review_decision
+  type: sequential
+- from: review_decision
+  to: generate_redacted_output
+  type: sequential
+- from: generate_redacted_output
+  to: final_response
+  type: sequential
+- from: final_response
+  to: END
+  type: sequential
+nodes:
+- name: detect_sensitive_data
+  type: llm_structured
+  model: auto
+  prompt: detect_sensitive_data_prompt
+  output_schema:
+    type: object
+    required:
+    - reasoning
+    - entities
+    - confidence
+    properties:
+      entities:
+        type: array
+      reasoning:
+        type: string
+      confidence:
+        type: number
+  store_as_fields:
+    entities: detected_entities
+    reasoning: detection_reasoning
+    confidence: confidence
+- name: classify_risk
+  type: llm_structured
+  model: auto
+  prompt: classify_risk_prompt
+  output_schema:
+    type: object
+    required:
+    - reasoning
+    - risk_level
+    properties:
+      reasoning:
+        type: string
+      risk_level:
+        type: string
+  store_as_fields:
+    reasoning: risk_reasoning
+    risk_level: risk_level
+- name: review_decision
+  type: conditional_set
+  rules:
+  - set:
+      review_status: FAIL_CLOSED
+      review_required: true
+    condition: '{{ state.confidence < 0.80 }}'
+  - set:
+      review_status: HUMAN_REVIEW
+      review_required: true
+    condition: '{{ state.confidence < 0.95 }}'
+  - otherwise:
+      review_status: AUTO_APPROVED
+      review_required: false
+- name: generate_redacted_output
+  type: llm_structured
+  model: auto
+  prompt: redact_prompt
+  output_schema:
+    type: object
+    required:
+    - sanitized_document
+    properties:
+      sanitized_document:
+        type: string
+  store_as_fields:
+    sanitized_document: sanitized_document
+- name: final_response
+  type: respond
+  message: 'SecureShield Processing Complete
+
+
+    Risk Level:
+
+    {{ state.risk_level }}
+
+
+    Confidence:
+
+    {{ state.confidence }}
+
+
+    Review Status:
+
+    {{ state.review_status }}
+
+
+    Sanitized Document:
+
+
+    {{ state.sanitized_document }}
+
+    '
+state:
+  confidence:
+    type: float
+  risk_level:
+    type: string
+  document_text:
+    type: string
+  review_status:
+    type: string
+  risk_reasoning:
+    type: string
+  review_required:
+    type: bool
+  detected_entities:
+    type: list
+  sanitized_document:
+    type: string
+  detection_reasoning:
+    type: string
+prompts:
+  redact_prompt: 'Replace:
+
+
+    Customer Name -> [NAME]
+
+
+    Email Address -> [EMAIL]
+
+
+    Phone Number -> [PHONE]
+
+
+    Postal Address -> [ADDRESS]
+
+
+    Policy Number -> [POLICY]
+
+
+    Claim Number -> [CLAIM]
+
+
+    PAN Number -> [PAN]
+
+
+    Bank Account Number -> [BANK_ACCOUNT]
+
+
+    DOCUMENT:
+
+
+    {{ state.document_text }}
+
+
+    ENTITIES:
+
+
+    {{ state.detected_entities }}
+
+    '
+  classify_risk_prompt: 'Review detected entities.
+
+
+    HIGH RISK:
+
+    - Policy Number
+
+    - Claim Number
+
+    - PAN Number
+
+    - Bank Account Number
+
+
+    MEDIUM RISK:
+
+    - Postal Address
+
+
+    LOW RISK:
+
+    - Customer Name
+
+    - Email Address
+
+    - Phone Number
+
+
+    ENTITIES:
+
+
+    {{ state.detected_entities }}
+
+    '
+  detect_sensitive_data_prompt: 'Analyze the insurance document.
+
+
+    Detect:
+
+
+    - Customer Name
+
+    - Email Address
+
+    - Phone Number
+
+    - Postal Address
+
+    - Policy Number
+
+    - Claim Number
+
+    - PAN Number
+
+    - Bank Account Number
+
+
+    Return:
+
+    reasoning
+
+    entities
+
+    confidence
+
+
+    DOCUMENT:
+
+
+    {{ state.document_text }}
+
+    '
+metadata:
+  name: secureshield-ai
+  version: 1.0.0
+  vertical: bfsi
+  description: Insurance document privacy gateway
+  governance_level: standard
+  framework: langgraph
+  mcp_servers: []
+  required_roles: []
+  data_classification: internal
+  governance:
+    pii:
+      allowed_entities:
+      - PERSON
+      - EMAIL_ADDRESS
+      - PHONE_NUMBER
+      - CREDIT_CARD
+      - US_SSN
+      - IBAN_CODE
+      - IP_ADDRESS
+      - LOCATION
+      - NRP
+      - MEDICAL_LICENSE
+      - IN_PAN
+      - IN_AADHAAR
+      - DATE_OF_BIRTH
+      - PASSPORT
+apiVersion: agentzoo/v1
+guardrails:
+- type: required_fields
+  fields:
+  - sanitized_document
+  - review_status
+  - risk_level
+  on_fail: escalate

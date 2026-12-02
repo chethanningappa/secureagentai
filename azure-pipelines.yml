@@ -1,0 +1,67 @@
+# Secureshield Ai — build, scan and push the agent host image, then deploy it to ca-agent-secureshield-ai.
+# Uses the shared templates repo, like every AgentMesh agent repo.
+trigger:
+  branches:
+    include:
+      - main
+  paths:
+    include:
+      - src/**
+      - definitions/**
+      - pyproject.toml
+      - Dockerfile
+      - azure-pipelines.yml
+
+# Azure Repos ignores YAML PR triggers (branch policies drive PR builds); a PR build here would also deploy.
+pr: none
+
+resources:
+  repositories:
+    - repository: sharedTemplates
+      type: git
+      name: templates
+      ref: refs/heads/main
+
+variables:
+  # WIZ_CLIENT_ID / WIZ_CLIENT_SECRET for the shared build template's image scan.
+  - group: Wiz Connection
+  - name: acrName
+    value: 'zafacr-gqfyc3h8eya2djey.azurecr.io'
+  - name: resourceGroup
+    value: 'Zenlabs-Agent-Foundry'
+  - name: backendAppName
+    value: 'ca-agent-secureshield-ai'
+  - name: backendRepo
+    value: 'ca-agent-secureshield-ai'
+  - name: tag
+    value: $(Build.SourceVersion)
+
+stages:
+- stage: Build
+  displayName: Build & Push Secureshield Ai Image
+  jobs:
+    - template: templates/build-template.yml@sharedTemplates
+      parameters:
+        azureSubscription: 'zenlabs-agent-foundry-connection'
+        jobName: 'Build_secureshield_ai'
+        dockerfilePath: 'Dockerfile'
+        buildContext: '.'
+        acrName: $(acrName)
+        imageRepository: $(backendRepo)
+        imageTag: $(tag)
+        buildArguments: '--build-arg ARTIFACTS_FEED_URL=https://build:$(System.AccessToken)@pkgs.dev.azure.com/Zenlabs-Agent-Foundry/Zenlabs-Agent-Foundry/_packaging/agentzoo-sdk/pypi/simple/ --build-arg HORIZONTAL_FEED_URL=https://build:$(System.AccessToken)@pkgs.dev.azure.com/Zenlabs-Agent-Foundry/Zenlabs-Agent-Foundry/_packaging/agentzoo-agent-horizontal/pypi/simple/ --build-arg GIT_COMMIT=$(Build.SourceVersion) --build-arg BUILD_NUMBER=$(Build.BuildId)'
+
+- stage: Deploy
+  displayName: Deploy ca-agent-secureshield-ai
+  dependsOn: Build
+  jobs:
+    - template: templates/deploy-template.yml@sharedTemplates
+      parameters:
+        azureSubscription: 'zenlabs-agent-foundry-connection'
+        jobName: 'Deploy_secureshield_ai'
+        resourceGroup: $(resourceGroup)
+        containerAppName: $(backendAppName)
+        fullImage: '$(acrName)/$(backendRepo):$(tag)'
+        targetPort: '8000'
+        cpu: '0.5'
+        memory: '1Gi'
